@@ -6,3 +6,8 @@ local.properties
 .DS_Store
 dist/
 keystore/
+*.p12
+*.jks
+*.keystore
+*.dpapi
+*.idsig

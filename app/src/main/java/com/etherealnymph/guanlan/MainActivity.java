@@ -21,7 +21,6 @@ import android.net.http.SslError;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
-import android.os.SystemClock;
 import android.text.TextUtils;
 import android.util.Log;
 import android.util.TypedValue;
@@ -100,7 +99,6 @@ public class MainActivity extends Activity {
     private View loadingOverlay;
     private ScrollView errorOverlay;
     private ProgressBar pageProgress;
-    private OrbitLoadingView orbitView;
 
     private ImageButton backButton;
     private ImageButton reloadButton;
@@ -128,7 +126,8 @@ public class MainActivity extends Activity {
     private boolean fabOnRight = true;
     private float fabYFraction = 1f;
     private boolean fabDragging;
-    private boolean fabLayoutPosted;
+    private final android.graphics.Rect dragBounds = new android.graphics.Rect();
+    private int fabSize;
     private float fabDownRawX;
     private float fabDownRawY;
     private int fabStartX;
@@ -155,36 +154,27 @@ public class MainActivity extends Activity {
     private boolean pageLoading;
     private boolean hasContent;
     private boolean errorVisible;
-    private long loadingShownAt;
     private String pendingUrl = INSIGHT_URL;
     private String lastFailedUrl;
     private int currentSection = SECTION_INSIGHT;
 
-    private final Runnable hideLoadingRunnable = () -> {
-        if (pageLoading || errorVisible || destroyed || loadingOverlay == null) {
-            return;
-        }
-        loadingOverlay.animate().cancel();
-        loadingOverlay.animate()
-                .alpha(0f)
-                .setDuration(220L)
-                .withEndAction(() -> {
-                    if (loadingOverlay == null || pageLoading || errorVisible) {
-                        return;
-                    }
-                    loadingOverlay.setVisibility(View.GONE);
-                    if (orbitView != null) {
-                        orbitView.stop();
-                    }
-                })
-                .start();
-    };
+    private final Runnable updateNavigation = this::updateNavButtons;
+    private int lastProgress = -1;
+    private int renderedSection = Integer.MIN_VALUE;
+    private boolean renderedOfferPortal;
+    private AlertDialog displayDialog;
 
     private final Runnable hideProgressRunnable = () -> {
         if (!pageLoading && !destroyed && pageProgress != null) {
             pageProgress.animate().alpha(0f).setDuration(220L).start();
         }
     };
+
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(base);
+        DisplayOptions.apply(this);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -211,6 +201,7 @@ public class MainActivity extends Activity {
             applyEdgeToEdge();
 
             bindViews();
+            DisplayOptions.fit(root);
             loadFabPosition();
             try {
                 setupWebView();
@@ -222,6 +213,9 @@ public class MainActivity extends Activity {
             }
 
             loadInitialPage(savedInstanceState);
+            if (savedInstanceState != null && savedInstanceState.getBoolean("display")) {
+                displayDialog = DisplayOptions.show(this);
+            }
         } catch (Throwable error) {
             showStartupFailure(error);
         }
@@ -265,7 +259,7 @@ public class MainActivity extends Activity {
         if (preview.length() > 1600) {
             preview = preview.substring(0, 1600) + "\n…";
         }
-        new AlertDialog.Builder(this)
+        new AlertDialog.Builder(this, R.style.DisplayDialog)
                 .setTitle("上次启动未完成")
                 .setMessage("崩溃信息已复制到剪贴板，可直接粘贴发送。\n\n" + preview)
                 .setPositiveButton("继续打开", (dialog, which) -> {
@@ -382,12 +376,9 @@ public class MainActivity extends Activity {
                 window.setDecorFitsSystemWindows(false);
                 WindowInsetsController controller = window.getInsetsController();
                 if (controller != null) {
-                    // Clear the LIGHT_* appearance flags so both bars use light
-                    // icons over the deep navy chrome.
-                    controller.setSystemBarsAppearance(
-                            0,
-                            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+                    int bars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                            | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                    controller.setSystemBarsAppearance(DisplayOptions.dark(this) ? 0 : bars, bars);
                     controller.setSystemBarsBehavior(
                             WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
                 }
@@ -395,7 +386,9 @@ public class MainActivity extends Activity {
                 window.getDecorView().setSystemUiVisibility(
                         View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                                 | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+                                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                                | (DisplayOptions.dark(this) ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+                                | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR));
             }
         } catch (Throwable error) {
             // Edge-to-edge is cosmetic; never let an OEM Window implementation
@@ -412,7 +405,6 @@ public class MainActivity extends Activity {
         loadingOverlay = findViewById(R.id.loading_overlay);
         errorOverlay = findViewById(R.id.error_overlay);
         pageProgress = findViewById(R.id.page_progress);
-        orbitView = findViewById(R.id.orbit_view);
 
         backButton = findViewById(R.id.btn_back);
         reloadButton = findViewById(R.id.btn_reload);
@@ -445,6 +437,7 @@ public class MainActivity extends Activity {
         webView.setLongClickable(true);
 
         WebSettings settings = webView.getSettings();
+        settings.setTextZoom(Math.round(100 * getResources().getConfiguration().fontScale));
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setDatabaseEnabled(true);
@@ -510,6 +503,8 @@ public class MainActivity extends Activity {
             openSection(shouldOfferPortal() ? SECTION_PORTAL : SECTION_INSIGHT);
         });
 
+        findViewById(R.id.btn_settings).setOnClickListener(v ->
+                displayDialog = DisplayOptions.show(this));
         searchButton.setOnClickListener(view -> showSearchBar());
         searchClose.setOnClickListener(view -> hideSearchBar());
         searchGo.setOnClickListener(view -> submitSearch());
@@ -681,8 +676,7 @@ public class MainActivity extends Activity {
         if (text.contains(" ")) {
             return false;
         }
-        if (lower.startsWith("localhost")
-                || lower.matches("^\\d{1,3}(?:\\.\\d{1,3}){3}(?::\\d+)?(?:/.*)?$")) {
+        if (lower.startsWith("localhost")) {
             return true;
         }
         return text.contains(".");
@@ -703,6 +697,9 @@ public class MainActivity extends Activity {
     }
 
     private void setupInsets() {
+        root.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol || b - t != ob - ot) applyChromeLayout();
+        });
         root.setOnApplyWindowInsetsListener((view, windowInsets) -> {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                 Insets bars = windowInsets.getInsets(
@@ -740,35 +737,22 @@ public class MainActivity extends Activity {
             return;
         }
 
-        int screenWidth = getResources().getDisplayMetrics().widthPixels;
-
+        int screenWidth = root.getWidth() > 0 ? root.getWidth()
+                : getResources().getDisplayMetrics().widthPixels;
         int topSide = insetLeft + dp(12);
-        int topWidth = Math.min(
-                screenWidth - topSide - insetRight - dp(12),
-                dp(256));
-        FrameLayout.LayoutParams topParams = (FrameLayout.LayoutParams) topBar.getLayoutParams();
-        topParams.width = Math.max(dp(210), topWidth);
-        topParams.height = ViewGroup.LayoutParams.WRAP_CONTENT;
-        topParams.gravity = android.view.Gravity.TOP | android.view.Gravity.START;
-        topParams.setMargins(topSide, insetTop + dp(6), 0, 0);
-        topBar.setLayoutParams(topParams);
+        int available = Math.max(1, screenWidth - topSide - insetRight - dp(12));
+        int topWidth = Math.min(available, dp(364));
+        findViewById(R.id.brand_mark).setVisibility(topWidth < dp(304) ? View.GONE : View.VISIBLE);
+        setBarLayout(topBar, topWidth, ViewGroup.LayoutParams.WRAP_CONTENT, topSide);
         topBar.setVisibility(searchVisible ? View.GONE : View.VISIBLE);
-
-        FrameLayout.LayoutParams searchParams =
-                (FrameLayout.LayoutParams) searchBar.getLayoutParams();
-        searchParams.width = Math.min(
-                screenWidth - insetLeft - insetRight - dp(24),
-                dp(520));
-        searchParams.height = dp(50);
-        searchParams.gravity = android.view.Gravity.TOP | android.view.Gravity.START;
-        searchParams.setMargins(topSide, insetTop + dp(6), 0, 0);
-        searchBar.setLayoutParams(searchParams);
+        setBarLayout(searchBar, Math.min(available, dp(520)), dp(54), topSide);
 
         bottomBar.setVisibility(
                 imeVisible || errorVisible || searchVisible ? View.GONE : View.VISIBLE);
+        updateDragBounds();
         placeFab();
 
-        int topHeight = topBar.getHeight() > 0 ? topBar.getHeight() : dp(50);
+        int topHeight = Math.max(dp(57), topBar.getHeight());
         int contentTop = insetTop + dp(6) + topHeight + dp(6);
         int contentBottom = imeVisible
                 ? imeBottom + dp(8)
@@ -779,9 +763,11 @@ public class MainActivity extends Activity {
         // underneath the floating top bar.
         FrameLayout.LayoutParams webParams =
                 (FrameLayout.LayoutParams) webView.getLayoutParams();
-        webParams.setMargins(insetLeft, contentTop, insetRight, contentBottom);
-        webView.setLayoutParams(webParams);
-        webView.setPadding(0, 0, 0, 0);
+        if (webParams.leftMargin != insetLeft || webParams.topMargin != contentTop
+                || webParams.rightMargin != insetRight || webParams.bottomMargin != contentBottom) {
+            webParams.setMargins(insetLeft, contentTop, insetRight, contentBottom);
+            webView.setLayoutParams(webParams);
+        }
 
         loadingOverlay.setPadding(
                 insetLeft + dp(28),
@@ -796,71 +782,54 @@ public class MainActivity extends Activity {
                 insetBottom + dp(88));
     }
 
-    private int[] fabBounds() {
-        int width = root.getWidth() > 0
-                ? root.getWidth()
-                : getResources().getDisplayMetrics().widthPixels;
-        int height = root.getHeight() > 0
-                ? root.getHeight()
-                : getResources().getDisplayMetrics().heightPixels;
-        int size = dp(60);
-        int minX = insetLeft + dp(10);
-        int maxX = Math.max(minX, width - insetRight - dp(10) - size);
-        int minY = insetTop + dp(66);
-        int maxY = Math.max(minY, height - insetBottom - dp(10) - size);
-        return new int[]{minX, maxX, minY, maxY, size};
+    private void setBarLayout(View bar, int width, int height, int left) {
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) bar.getLayoutParams();
+        int top = insetTop + dp(6);
+        int gravity = android.view.Gravity.TOP | android.view.Gravity.START;
+        if (lp.width == width && lp.height == height && lp.leftMargin == left
+                && lp.topMargin == top && lp.gravity == gravity) return;
+        lp.width = width;
+        lp.height = height;
+        lp.gravity = gravity;
+        lp.setMargins(left, top, 0, 0);
+        bar.setLayoutParams(lp);
+    }
+
+    private void updateDragBounds() {
+        if (root.getWidth() <= 0 || root.getHeight() <= 0) return;
+        fabSize = dp(64);
+        int left = insetLeft + dp(10);
+        int top = insetTop + dp(76);
+        dragBounds.set(left, top,
+                Math.max(left, root.getWidth() - insetRight - dp(10) - fabSize),
+                Math.max(top, root.getHeight() - insetBottom - dp(10) - fabSize));
     }
 
     private void placeFab() {
-        if (root == null || bottomBar == null || fabDragging || destroyed) {
-            return;
-        }
-        if (root.getWidth() <= 0 || root.getHeight() <= 0) {
-            if (!fabLayoutPosted) {
-                fabLayoutPosted = true;
-                root.post(() -> {
-                    fabLayoutPosted = false;
-                    placeFab();
-                });
-            }
-            return;
-        }
-        int[] bounds = fabBounds();
-        int minX = bounds[0];
-        int maxX = bounds[1];
-        int minY = bounds[2];
-        int maxY = bounds[3];
-        int size = bounds[4];
+        if (bottomBar == null || fabSize == 0 || fabDragging || destroyed) return;
+        int x = fabOnRight ? dragBounds.right : dragBounds.left;
+        int y = dragBounds.top + Math.round(dragBounds.height() * fabYFraction);
+        moveFab(x, clamp(y, dragBounds.top, dragBounds.bottom));
+    }
 
-        int x = fabOnRight ? maxX : minX;
-        int y = Math.round(minY + (maxY - minY) * fabYFraction);
-        if (y < minY) {
-            y = minY;
-        } else if (y > maxY) {
-            y = maxY;
-        }
+    // Keep the WebView and its siblings out of the touch-move layout path.
+    private void moveFab(int x, int y) {
         fabCurrentX = x;
         fabCurrentY = y;
-
-        FrameLayout.LayoutParams params =
-                (FrameLayout.LayoutParams) bottomBar.getLayoutParams();
-        params.width = size;
-        params.height = size;
-        params.gravity = android.view.Gravity.TOP | android.view.Gravity.START;
-        params.setMargins(x, y, 0, 0);
-        bottomBar.setLayoutParams(params);
+        bottomBar.setTranslationX(x);
+        bottomBar.setTranslationY(y);
     }
 
     private void setupFabDrag() {
         fabTouchSlop = ViewConfiguration.get(this).getScaledTouchSlop();
+        // Reuse a single small texture while translating the button above the page.
+        bottomBar.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         bottomBar.setOnTouchListener((view, event) -> {
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     fabDragging = false;
-                    fabStartX = view.getLeft();
-                    fabStartY = view.getTop();
-                    fabCurrentX = fabStartX;
-                    fabCurrentY = fabStartY;
+                    fabStartX = fabCurrentX;
+                    fabStartY = fabCurrentY;
                     fabDownRawX = event.getRawX();
                     fabDownRawY = event.getRawY();
                     view.setPressed(true);
@@ -869,33 +838,22 @@ public class MainActivity extends Activity {
                     float dx = event.getRawX() - fabDownRawX;
                     float dy = event.getRawY() - fabDownRawY;
                     if (!fabDragging
-                            && Math.hypot(dx, dy) > fabTouchSlop) {
+                            && dx * dx + dy * dy > fabTouchSlop * fabTouchSlop) {
                         fabDragging = true;
                         view.setPressed(false);
                     }
                     if (fabDragging) {
-                        int[] bounds = fabBounds();
-                        int x = clamp(fabStartX + Math.round(dx), bounds[0], bounds[1]);
-                        int y = clamp(fabStartY + Math.round(dy), bounds[2], bounds[3]);
-                        fabCurrentX = x;
-                        fabCurrentY = y;
-                        FrameLayout.LayoutParams params =
-                                (FrameLayout.LayoutParams) view.getLayoutParams();
-                        params.leftMargin = x;
-                        params.topMargin = y;
-                        view.setLayoutParams(params);
+                        int x = clamp(fabStartX + Math.round(dx), dragBounds.left, dragBounds.right);
+                        int y = clamp(fabStartY + Math.round(dy), dragBounds.top, dragBounds.bottom);
+                        if (x != fabCurrentX || y != fabCurrentY) moveFab(x, y);
                     }
                     return true;
                 case MotionEvent.ACTION_UP:
                     view.setPressed(false);
                     if (fabDragging) {
-                        int[] bounds = fabBounds();
-                        int centerLine = (bounds[0] + bounds[1] + bounds[4]) / 2;
-                        fabOnRight = (fabCurrentX + bounds[4] / 2) >= centerLine;
-                        fabYFraction = bounds[3] == bounds[2]
-                                ? 1f
-                                : (fabCurrentY - bounds[2])
-                                / (float) (bounds[3] - bounds[2]);
+                        fabOnRight = fabCurrentX >= dragBounds.centerX();
+                        fabYFraction = dragBounds.height() == 0 ? 1f
+                                : (fabCurrentY - dragBounds.top) / (float) dragBounds.height();
                         saveFabPosition();
                         fabDragging = false;
                         placeFab();
@@ -996,8 +954,8 @@ public class MainActivity extends Activity {
         }
         hideErrorImmediately();
         loadingTitle.setText(loadingTitleFor(section));
-        loadingPercent.setText(getString(R.string.loading_percent, 0));
-        loadingOverlay.removeCallbacks(hideLoadingRunnable);
+        lastProgress = -1;
+        loadingPercent.setText(R.string.loading_percent_zero);
         loadingOverlay.animate().cancel();
         loadingOverlay.setVisibility(View.VISIBLE);
         if (animate) {
@@ -1005,10 +963,6 @@ public class MainActivity extends Activity {
             loadingOverlay.animate().alpha(1f).setDuration(160L).start();
         } else {
             loadingOverlay.setAlpha(1f);
-        }
-        loadingShownAt = SystemClock.uptimeMillis();
-        if (orbitView != null) {
-            orbitView.start();
         }
     }
 
@@ -1022,26 +976,10 @@ public class MainActivity extends Activity {
         return R.string.loading_unknown;
     }
 
-    private void hideLoadingOverlaySoon() {
-        if (loadingOverlay == null) {
-            return;
-        }
-        loadingOverlay.removeCallbacks(hideLoadingRunnable);
-        long elapsed = SystemClock.uptimeMillis() - loadingShownAt;
-        long delay = Math.max(0L, 420L - elapsed);
-        loadingOverlay.postDelayed(hideLoadingRunnable, delay);
-    }
-
     private void hideLoadingOverlayNow() {
-        if (loadingOverlay == null) {
-            return;
-        }
-        loadingOverlay.removeCallbacks(hideLoadingRunnable);
+        if (loadingOverlay == null || loadingOverlay.getVisibility() != View.VISIBLE) return;
         loadingOverlay.animate().cancel();
         loadingOverlay.setVisibility(View.GONE);
-        if (orbitView != null) {
-            orbitView.stop();
-        }
     }
 
     private void showError(String title, String message, String url, int code) {
@@ -1094,6 +1032,20 @@ public class MainActivity extends Activity {
         }
     }
 
+    // The portal and Insight remember their own previous theme. Align just
+    // these first-party documents with the app on load, leaving the page's
+    // own controls and stored preferences untouched.
+    private void matchPageTheme(WebView view, String url) {
+        if (url == null || !url.startsWith("https://" + ALLOWED_HOST + "/web-projects/")) return;
+        String mode = DisplayOptions.dark(this) ? "dark" : "light";
+        view.evaluateJavascript("(() => {"
+                + "if (location.origin !== 'https://" + ALLOWED_HOST + "' || "
+                + "!/^\\/web-projects\\/(?:index\\.html|insight-space\\/(?:index\\.html)?|portal\\/[^/]+\\.html)?$/.test(location.pathname)) return;"
+                + "const root=document.documentElement;"
+                + "if (root.hasAttribute('data-theme')) root.dataset.theme='" + mode + "';"
+                + "})()", null);
+    }
+
     private void updateSectionFromUrl(String url) {
         currentSection = sectionForUrl(url);
         updateTabStyles();
@@ -1129,13 +1081,18 @@ public class MainActivity extends Activity {
         }
 
         boolean toPortal = shouldOfferPortal();
-        switchIcon.setImageResource(toPortal ? R.drawable.ic_grid : R.drawable.ic_mark);
+        if (renderedSection == currentSection && renderedOfferPortal == toPortal) return;
+        renderedSection = currentSection;
+        renderedOfferPortal = toPortal;
+        switchIcon.setImageResource(toPortal ? R.drawable.ic_grid : R.drawable.app_mark);
         switchLabel.setText(toPortal
                 ? R.string.switch_portal_label
                 : R.string.switch_insight_label);
         bottomBar.setContentDescription(getString(
                 toPortal ? R.string.tab_portal_desc : R.string.tab_insight_desc));
-        switchIcon.setColorFilter(getColor(R.color.accent));
+        switchIcon.setImageTintList(null);
+        if (toPortal) switchIcon.setColorFilter(getColor(R.color.accent));
+        else switchIcon.clearColorFilter();
         switchLabel.setTextColor(getColor(R.color.accent));
 
         if (currentSection == SECTION_INSIGHT) {
@@ -1158,7 +1115,8 @@ public class MainActivity extends Activity {
 
     private void updateNavButtonsSoon() {
         if (webView != null) {
-            webView.post(this::updateNavButtons);
+            webView.removeCallbacks(updateNavigation);
+            webView.post(updateNavigation);
         }
     }
 
@@ -1166,7 +1124,7 @@ public class MainActivity extends Activity {
         if (TextUtils.isEmpty(current) || TextUtils.isEmpty(target)) {
             return false;
         }
-        return normalizedPage(current).equals(normalizedPage(target));
+        return current.equals(target) || normalizedPage(current).equals(normalizedPage(target));
     }
 
     private String normalizedPage(String url) {
@@ -1323,6 +1281,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
+        outState.putBoolean("display", displayDialog != null && displayDialog.isShowing());
         outState.putString(STATE_LAST_URL, pendingUrl);
         if (!rendererGone && webView != null) {
             try {
@@ -1350,6 +1309,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         destroyed = true;
+        if (displayDialog != null) displayDialog.dismiss();
+        if (webView != null) webView.removeCallbacks(updateNavigation);
+        if (pageProgress != null) pageProgress.removeCallbacks(hideProgressRunnable);
         if (filePathCallback != null) {
             filePathCallback.onReceiveValue(null);
             filePathCallback = null;
@@ -1410,6 +1372,7 @@ public class MainActivity extends Activity {
             pageProgress.removeCallbacks(hideProgressRunnable);
             pageProgress.animate().cancel();
             pageProgress.setAlpha(1f);
+            lastProgress = -1;
             pageProgress.setProgress(3, false);
 
             if (loadingOverlay.getVisibility() != View.VISIBLE && !hasContent) {
@@ -1422,6 +1385,14 @@ public class MainActivity extends Activity {
             reloadButton.animate().cancel();
             reloadButton.setRotation(0f);
             reloadButton.animate().rotation(360f).setDuration(520L).start();
+        }
+
+        @Override
+        public void onPageCommitVisible(WebView view, String url) {
+            if (!destroyed && !errorVisible && matchesPendingUrl(url)) {
+                matchPageTheme(view, url);
+                hideLoadingOverlayNow();
+            }
         }
 
         @Override
@@ -1441,7 +1412,8 @@ public class MainActivity extends Activity {
             pageProgress.postDelayed(hideProgressRunnable, 280L);
 
             if (!errorVisible) {
-                hideLoadingOverlaySoon();
+                matchPageTheme(view, url);
+                hideLoadingOverlayNow();
             }
         }
 
@@ -1553,9 +1525,13 @@ public class MainActivity extends Activity {
             if (destroyed) {
                 return;
             }
+            if (lastProgress == newProgress || errorVisible) return;
+            lastProgress = newProgress;
             pageProgress.setAlpha(1f);
-            pageProgress.setProgress(newProgress, true);
-            loadingPercent.setText(getString(R.string.loading_percent, newProgress));
+            pageProgress.setProgress(newProgress, false);
+            if (loadingOverlay.getVisibility() == View.VISIBLE) {
+                loadingPercent.setText(getString(R.string.loading_percent, newProgress));
+            }
         }
 
         @Override
@@ -1608,7 +1584,7 @@ public class MainActivity extends Activity {
                 String url,
                 String message,
                 final android.webkit.JsResult result) {
-            new AlertDialog.Builder(MainActivity.this)
+            new AlertDialog.Builder(MainActivity.this, R.style.DisplayDialog)
                     .setTitle(R.string.app_name_full)
                     .setMessage(message)
                     .setPositiveButton(android.R.string.ok,
@@ -1624,7 +1600,7 @@ public class MainActivity extends Activity {
                 String url,
                 String message,
                 final android.webkit.JsResult result) {
-            new AlertDialog.Builder(MainActivity.this)
+            new AlertDialog.Builder(MainActivity.this, R.style.DisplayDialog)
                     .setTitle(R.string.app_name_full)
                     .setMessage(message)
                     .setPositiveButton(android.R.string.ok,
@@ -1657,7 +1633,7 @@ public class MainActivity extends Activity {
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT));
 
-            AlertDialog dialog = new AlertDialog.Builder(MainActivity.this)
+            AlertDialog dialog = new AlertDialog.Builder(MainActivity.this, R.style.DisplayDialog)
                     .setTitle(R.string.app_name_full)
                     .setMessage(message)
                     .setView(container)
@@ -1718,9 +1694,6 @@ public class MainActivity extends Activity {
             topBar.setVisibility(View.GONE);
             bottomBar.setVisibility(View.GONE);
             loadingOverlay.setVisibility(View.GONE);
-            if (orbitView != null) {
-                orbitView.stop();
-            }
             hideErrorImmediately();
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             enterImmersive();

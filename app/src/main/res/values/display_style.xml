@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="DisplayDialog" parent="@android:style/Theme.Material.Light.Dialog.Alert">
+        <item name="android:colorAccent">#235CAF</item>
+        <item name="android:colorButtonNormal">#EAF1FC</item>
+        <item name="android:textColorPrimary">#142744</item>
+        <item name="android:textColorSecondary">#415575</item>
+        <item name="android:windowBackground">@drawable/display_panel</item>
+    </style>
+    <color name="display_surface">#FFFFFF</color>
+</resources>

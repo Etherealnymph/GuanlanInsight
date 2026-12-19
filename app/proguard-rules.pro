@@ -1,2 +1,3 @@
-# Add project specific ProGuard rules here.
-# The app has no reflection-based runtime and no third-party libraries.
+# Keep readable diagnostics without shipping a mapping file.
+-dontobfuscate
+-keepattributes SourceFile,LineNumberTable,Exceptions,Signature,InnerClasses,EnclosingMethod

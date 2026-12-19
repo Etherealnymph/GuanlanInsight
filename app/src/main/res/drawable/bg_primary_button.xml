@@ -6,7 +6,7 @@
             <corners android:radius="16dp" />
             <gradient
                 android:angle="0"
-                android:endColor="#A9B6FF"
+                android:endColor="@color/accent_violet"
                 android:startColor="@color/accent" />
         </shape>
     </item>

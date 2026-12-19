@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">观澜·体悟集</string>
+    <string name="app_name">观澜·体悟集 Next</string>
     <string name="app_name_full">观澜 · 体悟集</string>
     <string name="brand_title">观澜</string>
-    <string name="brand_insight">INSIGHT SPACE</string>
-    <string name="brand_portal">PROJECT PORTAL</string>
-    <string name="brand_unknown">ETHEREAL / 实验与造物</string>
+    <string name="brand_insight">体悟集</string>
+    <string name="brand_portal">项目主页</string>
+    <string name="brand_unknown">网页</string>
 
     <string name="loading_insight">正在前往体悟集</string>
     <string name="loading_portal">正在打开项目主页</string>
     <string name="loading_unknown">正在连接</string>
-    <string name="loading_hint">连接观澜的世界</string>
+    <string name="loading_hint">正在载入页面</string>
     <string name="loading_percent">%1$d%%</string>
     <string name="loading_percent_zero">0%</string>
 
@@ -62,4 +62,5 @@
     <string name="download_unsupported">这个文件暂时不支持在应用内下载</string>
     <string name="renderer_restart">页面渲染器已重启</string>
     <string name="dialog_prompt_hint">请输入内容</string>
+    <string name="display_title">显示设置</string>
 </resources>

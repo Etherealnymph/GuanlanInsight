@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0D1424</color>
+    <color name="bg_soft">#121D31</color>
+    <color name="surface">#1A2941</color>
+    <color name="surface_high">#203350</color>
+    <color name="stroke">#3A5171</color>
+    <color name="stroke_soft">#293E59</color>
+    <color name="text_primary">#EBF2FF</color>
+    <color name="text_secondary">#B2C5E1</color>
+    <color name="text_tertiary">#97ADCA</color>
+    <color name="accent">#86C7FF</color>
+    <color name="accent_violet">#BFA9FF</color>
+    <color name="accent_mint">#66E5BB</color>
+    <color name="danger">#FBA5AF</color>
+    <color name="web_bg">#09111F</color>
+    <color name="button_text_dark">#102034</color>
+    <color name="splash_icon_bg">#0E1726</color>
+    <color name="transparent">#00000000</color>
+    <color name="white_06">#0FFFFFFF</color>
+    <color name="white_10">#1AFFFFFF</color>
+    <color name="white_16">#29FFFFFF</color>
+    <color name="white_24">#3DFFFFFF</color>
+</resources>
