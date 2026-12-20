@@ -438,7 +438,7 @@ public class MainActivity extends Activity {
 
         WebSettings settings = webView.getSettings();
         // Our own pages read this before their first paint. Do not change browser storage.
-        settings.setUserAgentString(settings.getUserAgentString() + " GuanlanInsight/1.4.1 GuanlanMode/"
+        settings.setUserAgentString(settings.getUserAgentString() + " GuanlanInsight/1.4.2 GuanlanMode/"
                 + (DisplayOptions.dark(this) ? "dark" : "light"));
         settings.setTextZoom(Math.round(100 * getResources().getConfiguration().fontScale));
         settings.setJavaScriptEnabled(true);
@@ -1048,9 +1048,11 @@ public class MainActivity extends Activity {
                 + "if (location.origin !== 'https://" + ALLOWED_HOST + "' || "
                 + "!/^\\/web-projects\\/(?:index\\.html|insight-space\\/(?:index\\.html)?|portal\\/[^/]+\\.html)?$/.test(location.pathname)) return;"
                 + "const root=document.documentElement;root.dataset.guanlan='" + mode + "';"
-                + "if(!document.getElementById('guanlan-shell')){"
+                // The deployed site may still place a text glyph over its CSS book icon.
+                // Leave the logo, page header and navigation links visible.
+                + "if(location.pathname.startsWith('/web-projects/insight-space/')&&!document.getElementById('guanlan-shell')){"
                 + "const style=document.createElement('style');style.id='guanlan-shell';"
-                + "style.textContent='.brand__mark,.boot-screen .boot-mark,.mast .identity>img,.topbar .brand__sub{display:none!important}';"
+                + "style.textContent='.boot-mark,.brand__mark{font-size:0!important;color:transparent!important;text-shadow:none!important}';"
                 + "(document.head||root).appendChild(style);}"
                 + "if (root.hasAttribute('data-theme')) root.dataset.theme='" + mode + "';"
                 + "})()", ignored -> {
