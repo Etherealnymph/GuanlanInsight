@@ -1,6 +1,6 @@
 # GuanlanInsight
 
-[下载 1.4.2 APK](release/GuanlanInsight-1.4.2.apk)　·　Android 10 及以上　·　`com.etherealnymph.guanlan.next`
+[下载 1.4.3 APK](release/GuanlanInsight-1.4.3.apk)　·　Android 10 及以上　·　`com.etherealnymph.guanlan.next`
 
 使用 Android WebView 访问[体悟集](https://etherealnymph.github.io/web-projects/insight-space/index.html)和[观澜主页](https://etherealnymph.github.io/web-projects/)。
 
@@ -13,7 +13,7 @@ GuanlanInsight opens Insight Space and the Guanlan portal in a native Android We
   <img src="preview/night.webp" width="260" alt="夜间界面">
 </p>
 
-*Android 14 模拟器截图。*
+*Android 14 模拟器上的 1.4.2 界面。新版使用透明的蓝紫渐变书本图标。*
 
 ## 使用
 
@@ -21,6 +21,12 @@ GuanlanInsight opens Insight Space and the Guanlan portal in a native Android We
 - 顶栏可后退、刷新、打开地址栏或进入显示设置。支持访问站内子页面、通过系统选择器上传文件、使用系统下载管理器保存文件以及全屏播放。
 - 新版有独立的 WebView 存储，已登录旧版的用户需重新登录。网页内容和可用性取决于站点及网络。
 - 不向页面注入原生对象。站内入口使用 HTTPS，证书错误时终止加载。网页相机和麦克风权限请求默认拒绝。
+
+## 1.4.3 的变化
+
+- 桌面、启动页、工具栏和体悟集网页共用书本图形。应用会替换体悟集旧页面缓存的字标。
+- 登录后，在首页或「我的」批量导出 Markdown。普通用户按阅读权限导出，超管还可在后台导出全站内容。文件保存到系统「下载」目录，同名文件自动编号。
+- 仅向体悟集的 HTTPS 主页面提供批量导出通道。按块写入，全部写完后才显示文件，页面关闭时清理未完成的下载。无需存储权限。
 
 ## 1.4.2 的变化
 
@@ -32,7 +38,7 @@ GuanlanInsight opens Insight Space and the Guanlan portal in a native Android We
 
 ## 在 Windows 构建
 
-需要 JDK 17、Android SDK Platform 34 和 Build-Tools 34.0.0。可在 Android Studio 打开项目，或使用 PowerShell 脚本。脚本使用 AAPT2、javac、R8、zipalign 和 apksigner，输出 `dist/GuanlanInsight-1.4.2.apk`。
+需要 JDK 17、Android SDK Platform 34 和 Build-Tools 34.0.0。可在 Android Studio 打开项目，或使用 PowerShell 脚本。脚本使用 AAPT2、javac、R8、zipalign 和 apksigner，输出 `dist/GuanlanInsight-1.4.3.apk`。
 
 ```powershell
 .\build-apk.ps1 -JdkPath $env:JAVA_HOME -SdkPath $env:ANDROID_HOME

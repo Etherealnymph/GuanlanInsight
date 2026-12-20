@@ -69,7 +69,7 @@ import java.util.Locale;
  * A focused Android 14 WebView shell for the 观澜 / Insight Space sites.
  *
  * <p>It deliberately uses the framework only: no AndroidX, no third-party
- * runtime dependencies, no JavaScript bridge. The two entry points are a
+ * runtime dependencies, no Java objects exposed to the page. The two entry points are a
  * floating bottom bar, while back/forward/reload and a live progress line live
  * in the top chrome.</p>
  */
@@ -94,6 +94,7 @@ public class MainActivity extends Activity {
 
     private FrameLayout root;
     private WebView webView;
+    private InsightPage insightPage;
     private View topBar;
     private View bottomBar;
     private View loadingOverlay;
@@ -438,7 +439,7 @@ public class MainActivity extends Activity {
 
         WebSettings settings = webView.getSettings();
         // Our own pages read this before their first paint. Do not change browser storage.
-        settings.setUserAgentString(settings.getUserAgentString() + " GuanlanInsight/1.4.2 GuanlanMode/"
+        settings.setUserAgentString(settings.getUserAgentString() + " GuanlanInsight/1.4.3 GuanlanMode/"
                 + (DisplayOptions.dark(this) ? "dark" : "light"));
         settings.setTextZoom(Math.round(100 * getResources().getConfiguration().fontScale));
         settings.setJavaScriptEnabled(true);
@@ -1043,17 +1044,14 @@ public class MainActivity extends Activity {
             hideLoadingOverlayNow();
             return;
         }
+        if (insightPage == null && InsightPage.accepts(url)) {
+            insightPage = new InsightPage(view);
+        }
         String mode = DisplayOptions.dark(this) ? "dark" : "light";
         view.evaluateJavascript("(() => {"
                 + "if (location.origin !== 'https://" + ALLOWED_HOST + "' || "
                 + "!/^\\/web-projects\\/(?:index\\.html|insight-space\\/(?:index\\.html)?|portal\\/[^/]+\\.html)?$/.test(location.pathname)) return;"
                 + "const root=document.documentElement;root.dataset.guanlan='" + mode + "';"
-                // The deployed site may still place a text glyph over its CSS book icon.
-                // Leave the logo, page header and navigation links visible.
-                + "if(location.pathname.startsWith('/web-projects/insight-space/')&&!document.getElementById('guanlan-shell')){"
-                + "const style=document.createElement('style');style.id='guanlan-shell';"
-                + "style.textContent='.boot-mark,.brand__mark{font-size:0!important;color:transparent!important;text-shadow:none!important}';"
-                + "(document.head||root).appendChild(style);}"
                 + "if (root.hasAttribute('data-theme')) root.dataset.theme='" + mode + "';"
                 + "})()", ignored -> {
                     if (!destroyed && !errorVisible && matchesPendingUrl(url)) hideLoadingOverlayNow();
@@ -1323,6 +1321,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         destroyed = true;
+        if (insightPage != null) insightPage.close();
         if (displayDialog != null) displayDialog.dismiss();
         if (webView != null) webView.removeCallbacks(updateNavigation);
         if (pageProgress != null) pageProgress.removeCallbacks(hideProgressRunnable);
@@ -1370,6 +1369,10 @@ public class MainActivity extends Activity {
         public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
             if (destroyed || url == null) {
                 return;
+            }
+            if (insightPage != null) {
+                insightPage.close();
+                insightPage = null;
             }
             pageLoading = true;
             pendingUrl = url;

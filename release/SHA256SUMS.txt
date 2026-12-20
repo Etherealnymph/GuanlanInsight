@@ -1,1 +1,2 @@
+e91bd33053cdc922dfca17319be8e7f618ed35fe88b0a0a1e5779f9c774c3403  GuanlanInsight-1.4.3.apk
 2eb9cf511f71efd4aaa94913bc38b9b05230b58da8c7ff562df1348c98e35bac  GuanlanInsight-1.4.2.apk

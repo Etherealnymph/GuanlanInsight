@@ -58,6 +58,7 @@
     <string name="no_browser">没有找到可用的浏览器</string>
     <string name="unsupported_link">这个链接暂时无法打开</string>
     <string name="download_started">已开始下载 · %1$s</string>
+    <string name="markdown_saved">Markdown 已保存到下载目录</string>
     <string name="download_failed">下载失败，请稍后重试</string>
     <string name="download_unsupported">这个文件暂时不支持在应用内下载</string>
     <string name="renderer_restart">页面渲染器已重启</string>
