@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">观澜·体悟集 Next</string>
-    <string name="app_name_full">观澜 · 体悟集</string>
-    <string name="brand_title">观澜</string>
+    <string name="app_name">GuanlanInsight</string>
+    <string name="app_name_full">GuanlanInsight</string>
+    <string name="brand_title">Guanlan</string>
     <string name="brand_insight">体悟集</string>
     <string name="brand_portal">项目主页</string>
     <string name="brand_unknown">网页</string>

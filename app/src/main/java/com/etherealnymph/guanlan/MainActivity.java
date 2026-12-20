@@ -437,6 +437,9 @@ public class MainActivity extends Activity {
         webView.setLongClickable(true);
 
         WebSettings settings = webView.getSettings();
+        // Our own pages read this before their first paint. Do not change browser storage.
+        settings.setUserAgentString(settings.getUserAgentString() + " GuanlanInsight/1.4.1 GuanlanMode/"
+                + (DisplayOptions.dark(this) ? "dark" : "light"));
         settings.setTextZoom(Math.round(100 * getResources().getConfiguration().fontScale));
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
@@ -1036,14 +1039,23 @@ public class MainActivity extends Activity {
     // these first-party documents with the app on load, leaving the page's
     // own controls and stored preferences untouched.
     private void matchPageTheme(WebView view, String url) {
-        if (url == null || !url.startsWith("https://" + ALLOWED_HOST + "/web-projects/")) return;
+        if (url == null || !url.startsWith("https://" + ALLOWED_HOST + "/web-projects/")) {
+            hideLoadingOverlayNow();
+            return;
+        }
         String mode = DisplayOptions.dark(this) ? "dark" : "light";
         view.evaluateJavascript("(() => {"
                 + "if (location.origin !== 'https://" + ALLOWED_HOST + "' || "
                 + "!/^\\/web-projects\\/(?:index\\.html|insight-space\\/(?:index\\.html)?|portal\\/[^/]+\\.html)?$/.test(location.pathname)) return;"
-                + "const root=document.documentElement;"
+                + "const root=document.documentElement;root.dataset.guanlan='" + mode + "';"
+                + "if(!document.getElementById('guanlan-shell')){"
+                + "const style=document.createElement('style');style.id='guanlan-shell';"
+                + "style.textContent='.brand__mark,.boot-screen .boot-mark,.mast .identity>img,.topbar .brand__sub{display:none!important}';"
+                + "(document.head||root).appendChild(style);}"
                 + "if (root.hasAttribute('data-theme')) root.dataset.theme='" + mode + "';"
-                + "})()", null);
+                + "})()", ignored -> {
+                    if (!destroyed && !errorVisible && matchesPendingUrl(url)) hideLoadingOverlayNow();
+                });
     }
 
     private void updateSectionFromUrl(String url) {
@@ -1391,7 +1403,6 @@ public class MainActivity extends Activity {
         public void onPageCommitVisible(WebView view, String url) {
             if (!destroyed && !errorVisible && matchesPendingUrl(url)) {
                 matchPageTheme(view, url);
-                hideLoadingOverlayNow();
             }
         }
 
@@ -1413,7 +1424,6 @@ public class MainActivity extends Activity {
 
             if (!errorVisible) {
                 matchPageTheme(view, url);
-                hideLoadingOverlayNow();
             }
         }
 

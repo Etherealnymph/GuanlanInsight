@@ -4,7 +4,7 @@
   Builds, aligns and signs the 观澜 / Insight Space APK without Gradle.
 
 .DESCRIPTION
-  Build the Next edition in dist/ with a
+  Build the application in dist/ with a
   JDK 17 and Android SDK build-tools 34.0.0 / platform android-34.
 
   The default tool paths point at the _tools folder next to this project. Pass
@@ -14,15 +14,15 @@
   powershell -File .\build-apk.ps1
 
 .EXAMPLE
-  .\build-apk.ps1 -JdkPath 'C:\Program Files\Android\Android Studio\jbr' `
-                  -SdkPath "$env:LOCALAPPDATA\Android\Sdk"
+  .\build-apk.ps1 -JdkPath $env:JAVA_HOME `
+                  -SdkPath $env:ANDROID_HOME
 #>
 [CmdletBinding()]
 param(
     [string]$JdkPath = '',
     [string]$SdkPath = '',
-    [int]$VersionCode = 6,
-    [string]$VersionName = '1.4.0'
+    [int]$VersionCode = 7,
+    [string]$VersionName = '1.4.1'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -30,15 +30,15 @@ Set-StrictMode -Version Latest
 
 if ([string]::IsNullOrWhiteSpace($JdkPath)) {
     $localJdk = Join-Path $PSScriptRoot '..\_tools\jdk'
-    $JdkPath = if (Test-Path $localJdk) {
+    $JdkPath = if ($env:JAVA_HOME) { $env:JAVA_HOME } elseif (Test-Path $localJdk) {
         $localJdk
     } else {
-        'C:\Program Files\Android\Android Studio\jbr'
+        Join-Path $env:ProgramFiles 'Android\Android Studio\jbr'
     }
 }
 if ([string]::IsNullOrWhiteSpace($SdkPath)) {
     $localSdk = Join-Path $PSScriptRoot '..\_tools\sdk'
-    $SdkPath = if (Test-Path $localSdk) {
+    $SdkPath = if ($env:ANDROID_HOME) { $env:ANDROID_HOME } elseif ($env:ANDROID_SDK_ROOT) { $env:ANDROID_SDK_ROOT } elseif (Test-Path $localSdk) {
         $localSdk
     } else {
         Join-Path $env:LOCALAPPDATA 'Android\Sdk'
@@ -198,7 +198,7 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'keytool failed' }
     }
 
-    $output = Join-Path $distRoot "GuanlanInsight-Next-$VersionName.apk"
+    $output = Join-Path $distRoot "GuanlanInsight-$VersionName.apk"
     & $java -jar $apksignerJar sign `
         --ks $keystore `
         --ks-pass env:APK_KEYSTORE_PASSWORD `

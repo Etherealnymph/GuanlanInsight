@@ -99,6 +99,23 @@ final class DisplayOptions {
         return choices;
     }
 
+    static android.widget.Button authorButton(Activity a, Context c) {
+        android.widget.Button link = new android.widget.Button(c, null, android.R.attr.borderlessButtonStyle);
+        link.setAllCaps(false);
+        link.setText("作者  Etherealnymph  ↗");
+        link.setContentDescription(link.getText());
+        link.setMinHeight(dp(c, 48));
+        link.setOnClickListener(v -> {
+            android.net.Uri homepage = android.net.Uri.parse("https://etherealnymph.github.io/web-projects/index.html");
+            try {
+                a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW, homepage));
+            } catch (android.content.ActivityNotFoundException | SecurityException ex) {
+                android.widget.Toast.makeText(a, homepage.toString(), android.widget.Toast.LENGTH_LONG).show();
+            }
+        });
+        return link;
+    }
+
     static AlertDialog show(Activity a) {
         AlertDialog.Builder builder = new AlertDialog.Builder(a, R.style.DisplayDialog);
         builder.setIcon(R.drawable.app_mark);
@@ -116,6 +133,7 @@ final class DisplayOptions {
         note.setTextSize(13);
         note.setPadding(0, dp(c, 10), 0, dp(c, 6));
         body.addView(note);
+        body.addView(authorButton(a, c));
         AlertDialog dialog = builder.setTitle("显示设置").setView(scroll)
                 .setNegativeButton("取消", null)
                 .setPositiveButton("保存", (d, which) -> {
