@@ -21,8 +21,8 @@
 param(
     [string]$JdkPath = '',
     [string]$SdkPath = '',
-    [int]$VersionCode = 9,
-    [string]$VersionName = '1.4.3'
+    [int]$VersionCode = 10,
+    [string]$VersionName = '1.4.4'
 )
 
 $ErrorActionPreference = 'Stop'

@@ -1,6 +1,6 @@
 # GuanlanInsight
 
-[下载 1.4.3 APK](release/GuanlanInsight-1.4.3.apk)　·　Android 10 及以上　·　`com.etherealnymph.guanlan.next`
+[下载 1.4.4 APK](release/GuanlanInsight-1.4.4.apk)　·　Android 10 及以上　·　`com.etherealnymph.guanlan.next`
 
 使用 Android WebView 访问[体悟集](https://etherealnymph.github.io/web-projects/insight-space/index.html)和[观澜主页](https://etherealnymph.github.io/web-projects/)。
 
@@ -21,6 +21,10 @@ GuanlanInsight opens Insight Space and the Guanlan portal in a native Android We
 - 顶栏可后退、刷新、打开地址栏或进入显示设置。支持访问站内子页面、通过系统选择器上传文件、使用系统下载管理器保存文件以及全屏播放。
 - 新版有独立的 WebView 存储，已登录旧版的用户需重新登录。网页内容和可用性取决于站点及网络。
 - 不向页面注入原生对象。站内入口使用 HTTPS，证书错误时终止加载。网页相机和麦克风权限请求默认拒绝。
+
+## 1.4.4 的变化（2026-12-26）
+
+显示设置列出安装包版本号、该版更新日期和作者主页入口。版本信息来自已安装的应用，日期来自 `res/values/release.xml` 中的发布记录。自定义版本与记录不符时，日期显示为待确认。
 
 ## 1.4.3 的变化
 

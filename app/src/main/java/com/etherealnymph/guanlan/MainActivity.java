@@ -439,7 +439,7 @@ public class MainActivity extends Activity {
 
         WebSettings settings = webView.getSettings();
         // Our own pages read this before their first paint. Do not change browser storage.
-        settings.setUserAgentString(settings.getUserAgentString() + " GuanlanInsight/1.4.3 GuanlanMode/"
+        settings.setUserAgentString(settings.getUserAgentString() + " GuanlanInsight/" + DisplayOptions.version(this) + " GuanlanMode/"
                 + (DisplayOptions.dark(this) ? "dark" : "light"));
         settings.setTextZoom(Math.round(100 * getResources().getConfiguration().fontScale));
         settings.setJavaScriptEnabled(true);
