@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="released_version" translatable="false">1.4.4</string>
+    <string name="released_version" translatable="false">1.4.5</string>
     <string name="released_date" translatable="false">2026-12-26</string>
 </resources>

@@ -15,6 +15,7 @@
         </intent>
     </queries>
 
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <application
         android:name=".GuanlanApp"
         android:allowBackup="false"
@@ -26,6 +27,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.InsightSpace"
         android:usesCleartextTraffic="false">
+        <activity android:name="io.github.etherealnymph.updates.AppUpdateActivity" android:exported="false"
+            android:theme="@android:style/Theme.Material.Light.NoActionBar"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden" />
+        <receiver android:name="io.github.etherealnymph.updates.AppUpdateActivity$Result" android:exported="false" />
 
         <activity
             android:name=".MainActivity"

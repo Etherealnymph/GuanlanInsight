@@ -1,10 +1,14 @@
 # GuanlanInsight
 
-[下载 1.4.4 APK](release/GuanlanInsight-1.4.4.apk)　·　Android 10 及以上　·　`com.etherealnymph.guanlan.next`
+[下载 1.4.5 APK](release/GuanlanInsight-1.4.5.apk)　·　Android 10 及以上　·　`com.etherealnymph.guanlan.next`
 
 使用 Android WebView 访问[体悟集](https://etherealnymph.github.io/web-projects/insight-space/index.html)和[观澜主页](https://etherealnymph.github.io/web-projects/)。
 
 GuanlanInsight opens Insight Space and the Guanlan portal in a native Android WebView. The floating switch can be dragged to either side.
+
+在原生「显示设置」中点「检查更新」。若当前版本还没有该按钮，先下载安装上方的 APK 覆盖升级。手动检查时读取 [更新清单](release/update.json)，选下载后校验大小、SHA-256、包名、签名及版本号，再交给系统确认。也可以在更新页选本地 APK。首次安装更新可能需要在系统设置中允许此来源安装应用。请勿卸载旧版。更新不上传个人数据。
+
+Updates are optional. Use **Check for updates** in settings to download or select a newer, same-signed APK. Confirm installation in Android to keep existing data.
 
 沿用上一版的应用 ID 和签名，可覆盖升级。无 .next 后缀的早期版本仍为独立应用，数据和授权彼此独立。
 
@@ -21,6 +25,10 @@ GuanlanInsight opens Insight Space and the Guanlan portal in a native Android We
 - 顶栏可后退、刷新、打开地址栏或进入显示设置。支持访问站内子页面、通过系统选择器上传文件、使用系统下载管理器保存文件以及全屏播放。
 - 新版有独立的 WebView 存储，已登录旧版的用户需重新登录。网页内容和可用性取决于站点及网络。
 - 不向页面注入原生对象。站内入口使用 HTTPS，证书错误时终止加载。网页相机和麦克风权限请求默认拒绝。
+
+## 1.4.5 的变化（2026-12-26）
+
+增加手动更新、在本机选择 APK 和系统安装确认。检查版本不会自动下载或安装。
 
 ## 1.4.4 的变化（2026-12-26）
 

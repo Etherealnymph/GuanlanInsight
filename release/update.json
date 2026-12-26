@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "app": "GuanlanInsight",
+  "published": "2026-12-26",
+  "notes": "新增手动更新。可下载新版或选择本地 APK，校验后由系统确认安装，保留现有数据。",
+  "notesEn": "Check for updates or choose a local APK. Verify and confirm the upgrade in Android without uninstalling.",
+  "android": {
+    "package": "com.etherealnymph.guanlan.next",
+    "versionCode": 11,
+    "versionName": "1.4.5",
+    "certificateSHA256": "081004641064c97f3e148fff78185ab83679acc105d4921d3bf5f62b67d92e99",
+    "size": 79737,
+    "sha256": "c1f16d9ffeb3e89579c62339e2450af345c7d7dbd1822a20709df41ae8b2187b",
+    "file": "GuanlanInsight-1.4.5.apk"
+  }
+}

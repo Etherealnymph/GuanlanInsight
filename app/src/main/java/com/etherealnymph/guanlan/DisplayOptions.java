@@ -157,6 +157,13 @@ final class DisplayOptions {
         note.setPadding(0, dp(c, 10), 0, dp(c, 6));
         body.addView(note);
         body.addView(releaseInfo(c));
+        android.widget.Button update = new android.widget.Button(c, null, android.R.attr.borderlessButtonStyle);
+        update.setAllCaps(false);
+        update.setText("en".equals(c.getResources().getConfiguration().getLocales().get(0).getLanguage())
+                ? "Check for updates" : "检查更新");
+        update.setMinHeight(dp(c, 48));
+        update.setOnClickListener(v -> io.github.etherealnymph.updates.AppUpdateActivity.open(a));
+        body.addView(update);
         body.addView(authorButton(a, c));
         AlertDialog dialog = builder.setTitle("显示设置").setView(scroll)
                 .setNegativeButton("取消", null)
